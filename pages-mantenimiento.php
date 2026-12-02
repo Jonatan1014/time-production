@@ -11,20 +11,15 @@
     <meta content="Talleres Unidos Ltda" name="author" />
 
     <!-- App favicon -->
-    <link rel="shortcut icon" href="api/assets/images/favicon.ico">
+    <link rel="shortcut icon" href="assets/images/favicon.ico">
     <!-- Theme Config Js -->
-    <script src="api/assets/js/hyper-config.js"></script>
-
-    <!-- Vendor css -->
-    <link href="api/assets/css/vendor.min.css" rel="stylesheet" type="text/css" />
+    <script src="assets/js/hyper-config.js"></script>
 
     <!-- App css -->
-    <link href="api/assets/css/app.min.css" rel="stylesheet" type="text/css" id="app-style" />
+    <link href="assets/css/app-saas.min.css" rel="stylesheet" type="text/css" id="app-style" />
 
     <!-- Icons css -->
-    <link href="api/assets/css/unicons/css/unicons.css" rel="stylesheet" type="text/css" />
-    <link href="api/assets/css/remixicon/remixicon.css" rel="stylesheet" type="text/css" />
-    <link href="api/assets/css/mdi/css/materialdesignicons.min.css" rel="stylesheet" type="text/css" />
+    <link href="assets/css/icons.min.css" rel="stylesheet" type="text/css" />
 </head>
 
 <body>
@@ -35,7 +30,7 @@
                 <div class="col-xl-10">
 
                     <div class="text-center">
-                        <img src="api/assets/images/svg/maintenance.svg" height="140" alt="Sistema en mantenimiento">
+                        <img src="assets/images/svg/maintenance.svg" height="140" alt="Sistema en mantenimiento">
                         <h3 class="mt-4">🔧 ¡Ups! El Sistema está en Mantenimiento</h3>
                         <p class="text-muted"><strong>Parece que alguien de sistemas "mejoró" algo...</strong> Estamos trabajando para arreglarlo (otra vez).</p>
                         <p class="text-muted">No te preocupes, volveremos pronto. Probablemente.</p>
@@ -80,10 +75,10 @@
         <script>document.write(new Date().getFullYear())</script> © Time Production - Talleres Unidos Ltda
     </footer>
     <!-- Vendor js -->
-    <script src="api/assets/js/vendor.min.js"></script>
+    <script src="assets/js/vendor.min.js"></script>
 
     <!-- App js -->
-    <script src="api/assets/js/app.js"></script>
+    <script src="assets/js/app.min.js"></script>
 
     <!-- Script de verificación automática de conexión -->
     <script>

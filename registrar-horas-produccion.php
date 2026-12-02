@@ -3,7 +3,6 @@
     session_start();
     require_once 'includes/Class-usuario.php';
     require_once 'includes/Class-ordenes-produccion.php';
-    require_once 'includes/Class-registro-horas.php';
     require_once 'includes/Class-horas-produccion.php';
 
     $Usuario_class = new Usuario();
@@ -27,7 +26,6 @@
     $conn                  = $database->getConnection();
     $Usuario_class         = new Usuario();
     $OrdenProduccion_class = new OrdenProduccion();
-    $RegistroHoras_class   = new RegistroHoras();
     $HorasProduccion_class = new HorasProduccion($conn);
 
     // Obtener listas para selects
