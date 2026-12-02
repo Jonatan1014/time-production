@@ -410,6 +410,7 @@ $json_flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON
         function imagenAbsoluta(url) {
             url = String(url ?? '').trim();
             if (URL_HTTP.test(url)) return url;
+            if (/^imagen-firma\.php\?k=[0-9a-f]{32}(&v=[0-9a-f]{1,16})?$/.test(url)) return BASE_URL + url;
             if (/^assets\/images\/[A-Za-z0-9_.\/-]+\.(png|jpe?g|gif)$/i.test(url) && !url.includes('..')) {
                 return BASE_URL + url;
             }
@@ -528,6 +529,7 @@ $json_flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON
                 if (!input.files.length) return;
                 const datos = new FormData();
                 datos.append('imagen', input.files[0]);
+                datos.append('tipo', input.dataset.subir.split('.')[0]);
                 input.disabled = true;
                 try {
                     const respuesta = await fetch('action/subir-imagen-firma.php', { method: 'POST', body: datos });

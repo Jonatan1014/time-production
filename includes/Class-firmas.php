@@ -43,6 +43,12 @@ class FirmaCorreo {
 
     const FORMAS_FOTO = ['cuadrada', 'redondeada', 'circular'];
 
+    // Image slots per user; uploading to a slot replaces its previous image
+    const TIPOS_IMAGEN = ['foto', 'banner'];
+
+    // Public URL of an image stored in firmas_imagenes (v only busts caches; the token identifies it)
+    const PATRON_IMAGEN_BD = '#^imagen-firma\.php\?k=[0-9a-f]{32}(&v=[0-9a-f]{1,16})?$#';
+
     public function __construct() {
         $database = new Database();
         $this->conn = $database->getConnection();
@@ -78,17 +84,86 @@ class FirmaCorreo {
         $stmt->bindParam(':datos', $json);
 
         if ($stmt->execute()) {
+            $this->eliminarImagenesNoUsadas($usuario_id, $normalizados);
             return $normalizados;
         }
         return false;
     }
 
-    // Delete the user's signature so the editor falls back to profile defaults
+    // Delete the user's signature and its images so the editor falls back to profile defaults
     public function eliminar($usuario_id) {
         $query = "DELETE FROM " . $this->table_name . " WHERE usuario_id = ?";
         $stmt = $this->conn->prepare($query);
         $stmt->bindParam(1, $usuario_id, PDO::PARAM_INT);
-        return $stmt->execute();
+        $resultado = $stmt->execute();
+
+        $this->eliminarImagenesNoUsadas($usuario_id, []);
+        return $resultado;
+    }
+
+    // Store an image in the user's slot, replacing the previous one.
+    // Returns the public relative URL (stable token + content version).
+    public function guardarImagen($usuario_id, $tipo, $mime, $contenido) {
+        if (!in_array($tipo, self::TIPOS_IMAGEN, true)) {
+            throw new InvalidArgumentException('Tipo de imagen inválido.');
+        }
+
+        // The token is only used on insert; replacing keeps the existing one
+        $token = bin2hex(random_bytes(16));
+
+        $query = "INSERT INTO firmas_imagenes (usuario_id, tipo, token, mime, contenido)
+                  VALUES (:usuario_id, :tipo, :token, :mime, :contenido)
+                  ON DUPLICATE KEY UPDATE mime = VALUES(mime), contenido = VALUES(contenido)";
+
+        $stmt = $this->conn->prepare($query);
+        $stmt->bindParam(':usuario_id', $usuario_id, PDO::PARAM_INT);
+        $stmt->bindParam(':tipo', $tipo);
+        $stmt->bindParam(':token', $token);
+        $stmt->bindParam(':mime', $mime);
+        $stmt->bindParam(':contenido', $contenido, PDO::PARAM_LOB);
+
+        if (!$stmt->execute()) {
+            return false;
+        }
+
+        $stmt = $this->conn->prepare("SELECT token FROM firmas_imagenes WHERE usuario_id = ? AND tipo = ? LIMIT 1");
+        $stmt->execute([$usuario_id, $tipo]);
+        $token = $stmt->fetchColumn();
+
+        return 'imagen-firma.php?k=' . $token . '&v=' . substr(md5($contenido), 0, 12);
+    }
+
+    // Public lookup used by imagen-firma.php
+    public function obtenerImagenPorToken($token) {
+        if (!preg_match('/^[0-9a-f]{32}$/', $token)) {
+            return null;
+        }
+
+        $stmt = $this->conn->prepare("SELECT mime, contenido, updated_at FROM firmas_imagenes WHERE token = ? LIMIT 1");
+        $stmt->execute([$token]);
+        $imagen = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $imagen ?: null;
+    }
+
+    // Remove the user's stored images that the given signature data no longer references
+    private function eliminarImagenesNoUsadas($usuario_id, array $datos) {
+        $tokens_usados = [];
+        foreach ([$datos['foto']['url'] ?? '', $datos['banner']['url'] ?? ''] as $url) {
+            if (preg_match('/\?k=([0-9a-f]{32})/', $url, $coincidencia)) {
+                $tokens_usados[] = $coincidencia[1];
+            }
+        }
+
+        $query = "DELETE FROM firmas_imagenes WHERE usuario_id = ?";
+        $parametros = [$usuario_id];
+        if ($tokens_usados) {
+            $query .= " AND token NOT IN (" . implode(',', array_fill(0, count($tokens_usados), '?')) . ")";
+            $parametros = array_merge($parametros, $tokens_usados);
+        }
+
+        $stmt = $this->conn->prepare($query);
+        return $stmt->execute($parametros);
     }
 
     // Initial signature built from the user's profile
@@ -183,10 +258,13 @@ class FirmaCorreo {
         ];
     }
 
-    // Image sources: absolute http(s) URLs or images uploaded inside assets/images/
+    // Image sources: absolute http(s) URLs, images stored in the database, or files inside assets/images/
     public function esImagenValida($url) {
         if (preg_match('#^https?://#i', $url)) {
             return $this->esUrlHttp($url);
+        }
+        if (preg_match(self::PATRON_IMAGEN_BD, $url)) {
+            return true;
         }
         return (bool) preg_match('#^assets/images/[A-Za-z0-9_./-]+\.(png|jpe?g|gif)$#i', $url)
             && strpos($url, '..') === false;

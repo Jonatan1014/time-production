@@ -1,4 +1,3 @@
 .env
-# Email signature images uploaded by users
-assets/images/firmas/usuarios/*
-!assets/images/firmas/usuarios/.gitkeep
+# Legacy local email signature uploads (images are now stored in the database)
+assets/images/firmas/usuarios/

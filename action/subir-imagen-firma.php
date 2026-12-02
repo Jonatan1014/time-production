@@ -1,6 +1,7 @@
 <?php
 // action/subir-imagen-firma.php
-// Upload an image (photo, banner) for the logged-in user's email signature. Responds JSON.
+// Upload an image (photo or banner) for the logged-in user's email signature.
+// Stored in the database, replacing the user's previous image in that slot. Responds JSON.
 
 // Buffer everything so PHP notices/warnings can never corrupt the JSON response
 ob_start();
@@ -26,6 +27,7 @@ register_shutdown_function(function () {
 
 session_start();
 require_once '../includes/Class-usuario.php';
+require_once '../includes/Class-firmas.php';
 
 if (!class_exists('finfo') || !function_exists('imagecreatefromstring')) {
     error_log("Firma: faltan las extensiones PHP fileinfo y/o gd");
@@ -42,6 +44,11 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_FILES['imagen'])) {
     responder_json(400, ['success' => false, 'message' => 'No se recibió ninguna imagen.']);
 }
 
+$tipo = $_POST['tipo'] ?? '';
+if (!in_array($tipo, FirmaCorreo::TIPOS_IMAGEN, true)) {
+    responder_json(400, ['success' => false, 'message' => 'Tipo de imagen inválido.']);
+}
+
 $file = $_FILES['imagen'];
 $max_size = 2 * 1024 * 1024; // 2MB
 $max_lado = 600; // px; signatures never need larger images
@@ -56,13 +63,9 @@ if ($file['size'] > $max_size) {
 
 // Detect the real type from the file contents, never from the client-provided name or MIME
 $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
-$tipos = [
-    'image/jpeg' => 'jpg',
-    'image/png'  => 'png',
-    'image/gif'  => 'gif',
-];
+$tipos = ['image/jpeg', 'image/png', 'image/gif'];
 
-$dimensiones = isset($tipos[$mime]) ? @getimagesize($file['tmp_name']) : false;
+$dimensiones = in_array($mime, $tipos, true) ? @getimagesize($file['tmp_name']) : false;
 if ($dimensiones === false) {
     responder_json(400, ['success' => false, 'message' => 'Formato no permitido. Usa JPG, PNG o GIF (Gmail no muestra SVG ni WebP).']);
 }
@@ -77,7 +80,7 @@ if ($origen === false) {
     responder_json(400, ['success' => false, 'message' => 'No se pudo leer la imagen.']);
 }
 
-// Re-encode (and downscale) so the stored file contains only image data
+// Re-encode (and downscale) so the stored bytes contain only image data
 $ancho = imagesx($origen);
 $alto = imagesy($origen);
 $escala = min(1, $max_lado / max($ancho, $alto));
@@ -92,37 +95,35 @@ if ($mime !== 'image/jpeg') {
 }
 imagecopyresampled($destino, $origen, 0, 0, 0, 0, $nuevo_ancho, $nuevo_alto, $ancho, $alto);
 
-$upload_dir = __DIR__ . '/../assets/images/firmas/usuarios/';
-if (!is_dir($upload_dir) && !@mkdir($upload_dir, 0755, true)) {
-    error_log("Firma: no se pudo crear $upload_dir");
-    responder_json(500, ['success' => false, 'message' => 'No existe la carpeta assets/images/firmas/usuarios/ en el servidor y no se pudo crear. Créala y dale permisos de escritura al usuario del servidor web.']);
-}
-if (!is_writable($upload_dir)) {
-    error_log("Firma: sin permisos de escritura en $upload_dir");
-    responder_json(500, ['success' => false, 'message' => 'El servidor web no tiene permisos de escritura en assets/images/firmas/usuarios/.']);
-}
+$codificadores = [
+    'image/jpeg' => function ($imagen) { return imagejpeg($imagen, null, 90); },
+    'image/png'  => function ($imagen) { return imagepng($imagen, null, 9); },
+    'image/gif'  => function ($imagen) { return imagegif($imagen); },
+];
 
-$extension = $tipos[$mime];
-$filename = 'firma_' . (int) $_SESSION['user_id'] . '_' . bin2hex(random_bytes(8)) . '.' . $extension;
-$filepath = $upload_dir . $filename;
+// Capture the re-encoded bytes in memory instead of writing to disk
+ob_start();
+$codificado = $codificadores[$mime]($destino);
+$contenido = ob_get_clean();
 
-switch ($extension) {
-    case 'jpg':
-        $guardado = imagejpeg($destino, $filepath, 90);
-        break;
-    case 'png':
-        $guardado = imagepng($destino, $filepath, 9);
-        break;
-    default:
-        $guardado = imagegif($destino, $filepath);
+if (!$codificado || $contenido === '' || $contenido === false) {
+    responder_json(500, ['success' => false, 'message' => 'No se pudo procesar la imagen.']);
 }
 
-if (!$guardado) {
-    responder_json(500, ['success' => false, 'message' => 'No se pudo guardar la imagen.']);
+try {
+    $Firma_class = new FirmaCorreo();
+    $ruta = $Firma_class->guardarImagen((int) $_SESSION['user_id'], $tipo, $mime, $contenido);
+} catch (Throwable $e) {
+    error_log("Error al guardar imagen de firma: " . $e->getMessage());
+    $ruta = false;
+}
+
+if (!$ruta) {
+    responder_json(500, ['success' => false, 'message' => 'No se pudo guardar la imagen. Verifica que la tabla firmas_imagenes exista (includes/database/add_firmas_imagenes.sql).']);
 }
 
 responder_json(200, [
     'success' => true,
-    'ruta' => 'assets/images/firmas/usuarios/' . $filename,
+    'ruta' => $ruta,
 ]);
 ?>
