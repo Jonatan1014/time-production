@@ -21,8 +21,9 @@
 //
 
 // ===== CONFIGURACIÓN DE SEGURIDAD =====
-// IMPORTANTE: Cambiar este token en producción
-define('CRON_TOKEN', 'festivos_secure_token_2026');
+// El token se define en la variable de entorno o en .env como CRON_TOKEN
+require_once __DIR__ . '/includes/settings-db.php';
+define('CRON_TOKEN', (string) get_env('CRON_TOKEN', $env['CRON_TOKEN'] ?? ''));
 
 // Detectar modo de ejecución
 $es_cli = (php_sapi_name() === 'cli');
@@ -33,7 +34,7 @@ if ($es_web) {
     header('Content-Type: application/json; charset=utf-8');
     
     $token = isset($_REQUEST['token']) ? $_REQUEST['token'] : '';
-    if ($token !== CRON_TOKEN) {
+    if (CRON_TOKEN === '' || !is_string($token) || !hash_equals(CRON_TOKEN, $token)) {
         http_response_code(403);
         echo json_encode([
             'success' => false,

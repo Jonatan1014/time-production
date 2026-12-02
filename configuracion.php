@@ -916,7 +916,7 @@
                                                 Los festivos se usan para calcular recargos en horas extras.
                                                 <br><small class="text-muted mt-1 d-block">
                                                     <strong>Cron Job:</strong> <code>0 0 1 1 * php                                                                                                   <?php echo __DIR__; ?>/cron-festivos.php</code>
-                                                    <br><strong>URL Externa:</strong> <code><?php echo(isset($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'] . dirname($_SERVER['REQUEST_URI']); ?>/cron-festivos.php?token=festivos_secure_token_2026</code>
+                                                    <br><strong>URL Externa:</strong> <code><?php echo(isset($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'] . dirname($_SERVER['REQUEST_URI']); ?>/cron-festivos.php?token=&lt;CRON_TOKEN del .env&gt;</code>
                                                 </small>
                                             </div>
 
