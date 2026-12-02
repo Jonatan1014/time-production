@@ -4,11 +4,13 @@ require_once '../includes/Class-cargos.php';
 session_start();
 require_once '../includes/Class-usuario.php';
 
+header('Content-Type: application/json; charset=utf-8');
+
 // Verificar permisos de administrador
 $Usuario_auth = new Usuario();
 if (!$Usuario_auth->usuarioLogueado() || !$Usuario_auth->verificarPermisos('Administrador')) {
-    $_SESSION['error'] = 'No tienes permisos para realizar esta acción';
-    header('Location: ../index.php');
+    http_response_code(403);
+    echo json_encode(['success' => false, 'message' => 'No tienes permisos para realizar esta acción']);
     exit;
 }
 
