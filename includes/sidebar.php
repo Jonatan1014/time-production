@@ -86,6 +86,15 @@
                 </a>
             </li>
 
+            <li class="side-nav-title">Mi Cuenta</li>
+
+            <li class="side-nav-item">
+                <a href="mi-firma.php" class="side-nav-link">
+                    <i class="ri-quill-pen-line"></i>
+                    <span> Firma de Correo </span>
+                </a>
+            </li>
+
             <?php if ($es_dotacion): ?>
             <li class="side-nav-title">Dotacion</li>
 
