@@ -1,15 +1,35 @@
 <?php
 // action/subir-imagen-firma.php
 // Upload an image (photo, banner) for the logged-in user's email signature. Responds JSON.
+
+// Buffer everything so PHP notices/warnings can never corrupt the JSON response
+ob_start();
+
+function responder_json($codigo, $payload) {
+    while (ob_get_level()) {
+        ob_end_clean();
+    }
+    http_response_code($codigo);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($payload);
+    exit;
+}
+
+// Turn fatal errors into a JSON response instead of an HTML error page
+register_shutdown_function(function () {
+    $error = error_get_last();
+    if ($error && in_array($error['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true)) {
+        error_log("Error fatal al subir imagen de firma: " . $error['message']);
+        responder_json(500, ['success' => false, 'message' => 'Error interno del servidor al procesar la imagen.']);
+    }
+});
+
 session_start();
 require_once '../includes/Class-usuario.php';
 
-header('Content-Type: application/json; charset=utf-8');
-
-function responder_json($codigo, $payload) {
-    http_response_code($codigo);
-    echo json_encode($payload);
-    exit;
+if (!class_exists('finfo') || !function_exists('imagecreatefromstring')) {
+    error_log("Firma: faltan las extensiones PHP fileinfo y/o gd");
+    responder_json(500, ['success' => false, 'message' => 'El servidor no tiene habilitadas las extensiones PHP "fileinfo" y "gd", necesarias para procesar imágenes.']);
 }
 
 $Usuario_class = new Usuario();
@@ -72,9 +92,14 @@ if ($mime !== 'image/jpeg') {
 }
 imagecopyresampled($destino, $origen, 0, 0, 0, 0, $nuevo_ancho, $nuevo_alto, $ancho, $alto);
 
-$upload_dir = '../assets/images/firmas/usuarios/';
-if (!is_dir($upload_dir) && !mkdir($upload_dir, 0755, true)) {
-    responder_json(500, ['success' => false, 'message' => 'No se pudo preparar la carpeta de imágenes.']);
+$upload_dir = __DIR__ . '/../assets/images/firmas/usuarios/';
+if (!is_dir($upload_dir) && !@mkdir($upload_dir, 0755, true)) {
+    error_log("Firma: no se pudo crear $upload_dir");
+    responder_json(500, ['success' => false, 'message' => 'No existe la carpeta assets/images/firmas/usuarios/ en el servidor y no se pudo crear. Créala y dale permisos de escritura al usuario del servidor web.']);
+}
+if (!is_writable($upload_dir)) {
+    error_log("Firma: sin permisos de escritura en $upload_dir");
+    responder_json(500, ['success' => false, 'message' => 'El servidor web no tiene permisos de escritura en assets/images/firmas/usuarios/.']);
 }
 
 $extension = $tipos[$mime];

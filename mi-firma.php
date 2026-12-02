@@ -492,8 +492,8 @@ $json_flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON
             preview.innerHTML = renderFirma(estado);
             document.getElementById('foto-ancho-valor').textContent = estado.foto.ancho;
             document.getElementById('banner-ancho-valor').textContent = estado.banner.ancho;
-            document.getElementById('foto-miniatura').src = imagenAbsoluta(estado.foto.url) || 'assets/images/users/user-default.png';
-            document.getElementById('banner-miniatura').src = imagenAbsoluta(estado.banner.url) || 'assets/images/users/user-default.png';
+            document.getElementById('foto-miniatura').src = imagenAbsoluta(estado.foto.url) || 'assets/images/uploads/users/user-default.png';
+            document.getElementById('banner-miniatura').src = imagenAbsoluta(estado.banner.url) || 'assets/images/uploads/users/user-default.png';
         }
 
         // ---------- Simple fields ----------
@@ -531,7 +531,13 @@ $json_flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON
                 input.disabled = true;
                 try {
                     const respuesta = await fetch('action/subir-imagen-firma.php', { method: 'POST', body: datos });
-                    const resultado = await respuesta.json();
+                    const cuerpo = await respuesta.text();
+                    let resultado;
+                    try {
+                        resultado = JSON.parse(cuerpo);
+                    } catch (e) {
+                        throw new Error(`El servidor respondió con un error (HTTP ${respuesta.status}). Revisa el log de PHP del servidor.`);
+                    }
                     if (!resultado.success) throw new Error(resultado.message);
                     escribir(input.dataset.subir, resultado.ruta);
                     cargarCampos();

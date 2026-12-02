@@ -105,7 +105,10 @@ class FirmaCorreo {
         }
 
         $foto = '';
-        if (!empty($usuario['imagen_perfil']) && $this->esImagenValida($usuario['imagen_perfil'])) {
+        // Skip the generic placeholder: a signature without photo looks better than a default avatar
+        if (!empty($usuario['imagen_perfil'])
+            && basename($usuario['imagen_perfil']) !== 'user-default.png'
+            && $this->esImagenValida($usuario['imagen_perfil'])) {
             $foto = $usuario['imagen_perfil'];
         }
 
