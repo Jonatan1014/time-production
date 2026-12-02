@@ -2,6 +2,15 @@
 // action/update-usuarios.php
 require_once '../includes/Class-usuario.php';
 session_start();
+require_once '../includes/Class-usuario.php';
+
+// Verificar permisos de administrador
+$Usuario_auth = new Usuario();
+if (!$Usuario_auth->usuarioLogueado() || !$Usuario_auth->verificarPermisos('Administrador')) {
+    $_SESSION['error'] = 'No tienes permisos para realizar esta acción';
+    header('Location: ../index.php');
+    exit;
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!empty($_POST['id']) && !empty($_POST['nombre_completo']) && !empty($_POST['username']) && !empty($_POST['email']) && !empty($_POST['rol'])) {
