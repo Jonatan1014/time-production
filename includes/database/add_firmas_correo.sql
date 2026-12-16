@@ -1,5 +1,5 @@
 -- Email signature module: one editable signature per user.
--- The signature structure (photo, lines, social links, style) is stored as JSON
+-- The generator form data (name, contact data, social links, image folder) is stored as JSON
 -- and rendered to Gmail-compatible HTML in the browser (mi-firma.php).
 
 CREATE TABLE IF NOT EXISTS `firmas_correo` (
